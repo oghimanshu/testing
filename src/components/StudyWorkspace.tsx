@@ -109,6 +109,7 @@ export function StudyWorkspace({
   const [stageTab, setStageTab] = useState<'units' | 'diagrams'>('units');
   const [expandedOutlines, setExpandedOutlines] = useState<Record<string, boolean>>({});
   const [showSavedDrawer, setShowSavedDrawer] = useState(false);
+  const [mobileModulesOpen, setMobileModulesOpen] = useState(false);
 
   const course = catalog[activeCourseIdx] || catalog[0];
   const activeModule = course.modules[activeModuleIdx] || course.modules[0];
@@ -486,10 +487,31 @@ export function StudyWorkspace({
 
         {/* Two-Column Study Desk: Module Rail + Active Module Stage */}
         <div className="mt-7 grid grid-cols-1 gap-7 lg:grid-cols-12">
-          {/* Left Module Index Rail */}
+          {/* Left Module Index Rail (Collapsible Accordion on Mobile, Sticky Rail on Desktop) */}
           <aside className="lg:col-span-4" aria-label="Course modules">
             <div className="space-y-2.5 lg:sticky lg:top-20">
-              <div className="flex items-center justify-between px-1 pb-1">
+              <button
+                type="button"
+                onClick={() => setMobileModulesOpen((v) => !v)}
+                aria-expanded={mobileModulesOpen}
+                className="flex min-h-[44px] w-full items-center justify-between rounded-xl border border-slate-300/80 bg-white/80 px-4 py-2.5 text-left lg:hidden dark:border-slate-700 dark:bg-slate-800/80 cursor-pointer"
+              >
+                <div className="min-w-0 pr-2">
+                  <div className="text-[11px] font-medium text-slate-500 dark:text-slate-400">
+                    Active Module ({activeModuleIdx + 1}/{course.modules.length})
+                  </div>
+                  <div className="truncate text-xs font-semibold text-slate-950 dark:text-slate-100">
+                    {activeModule.module}
+                  </div>
+                </div>
+                {mobileModulesOpen ? (
+                  <ChevronUp className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+                ) : (
+                  <ChevronDown className="h-4 w-4 shrink-0 text-slate-500" aria-hidden="true" />
+                )}
+              </button>
+
+              <div className="hidden items-center justify-between px-1 pb-1 lg:flex">
                 <span className="text-xs font-semibold tracking-wide text-slate-500 dark:text-slate-400">
                   Modules ({course.modules.length})
                 </span>
@@ -498,75 +520,81 @@ export function StudyWorkspace({
                 </span>
               </div>
 
-              {course.modules.map((mod, mIdx) => {
-                const isSelected = mIdx === activeModuleIdx;
-                const modDone = mod.units.reduce(
-                  (s, _, uIdx) =>
-                    completedUnits.has(getUnitId(activeCourseIdx, mIdx, uIdx))
-                      ? s + 1
-                      : s,
-                  0
-                );
-                const pct = mod.units.length
-                  ? Math.round((modDone / mod.units.length) * 100)
-                  : 0;
+              <div className={`${mobileModulesOpen ? 'block' : 'hidden'} space-y-2.5 lg:block`}>
+                {course.modules.map((mod, mIdx) => {
+                  const isSelected = mIdx === activeModuleIdx;
+                  const modDone = mod.units.reduce(
+                    (s, _, uIdx) =>
+                      completedUnits.has(getUnitId(activeCourseIdx, mIdx, uIdx))
+                        ? s + 1
+                        : s,
+                    0
+                  );
+                  const pct = mod.units.length
+                    ? Math.round((modDone / mod.units.length) * 100)
+                    : 0;
 
-                return (
-                  <button
-                    key={mod.module}
-                    type="button"
-                    onClick={() => {
-                      onSelectModule(mIdx);
-                      setStageTab('units');
-                    }}
-                    aria-current={isSelected ? 'true' : undefined}
-                    className={`w-full rounded-xl border p-4 text-left transition-colors duration-150 cursor-pointer ${
-                      isSelected
-                        ? 'border-[#1D4ED8]/60 bg-white/85 shadow-xs dark:border-[#60A5FA]/60 dark:bg-slate-800/80'
-                        : 'border-slate-200/70 bg-white/45 hover:bg-white/75 dark:border-slate-700/50 dark:bg-slate-900/40 dark:hover:bg-slate-800/60'
-                    }`}
-                  >
-                    <div className="flex items-baseline justify-between gap-2">
-                      <span className="font-mono text-xs font-medium text-slate-500 tabular-nums dark:text-slate-400">
-                        {String(mIdx + 1).padStart(2, '0')}.
-                      </span>
-                      <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
-                        {modDone}/{mod.units.length} revised
-                      </span>
-                    </div>
-
-                    <div
-                      className={`mt-1.5 text-sm font-semibold leading-snug ${
+                  return (
+                    <button
+                      key={mod.module}
+                      type="button"
+                      onClick={() => {
+                        onSelectModule(mIdx);
+                        setStageTab('units');
+                        setMobileModulesOpen(false);
+                        document
+                          .getElementById('workspace-stage')
+                          ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                      }}
+                      aria-current={isSelected ? 'true' : undefined}
+                      className={`w-full rounded-xl border p-4 text-left transition-colors duration-150 cursor-pointer ${
                         isSelected
-                          ? 'text-[#1D4ED8] dark:text-[#60A5FA]'
-                          : 'text-slate-900 dark:text-slate-100'
+                          ? 'border-[#1D4ED8]/60 bg-white/85 shadow-xs dark:border-[#60A5FA]/60 dark:bg-slate-800/80'
+                          : 'border-slate-200/70 bg-white/45 hover:bg-white/75 dark:border-slate-700/50 dark:bg-slate-900/40 dark:hover:bg-slate-800/60'
                       }`}
                     >
-                      {mod.module.replace(/^Module\s+\d+\s*[-–:]\s*/i, '')}
-                    </div>
+                      <div className="flex items-baseline justify-between gap-2">
+                        <span className="font-mono text-xs font-medium text-slate-500 tabular-nums dark:text-slate-400">
+                          {String(mIdx + 1).padStart(2, '0')}.
+                        </span>
+                        <span className="font-mono text-[11px] text-slate-500 tabular-nums dark:text-slate-400">
+                          {modDone}/{mod.units.length} revised
+                        </span>
+                      </div>
 
-                    <div className="mt-2 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
-                      {mod.units.length} units · {mod.figures?.length || 0} diagrams
-                    </div>
-
-                    <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
                       <div
-                        className={`h-full rounded-full transition-all duration-200 ${
-                          pct === 100
-                            ? 'bg-emerald-600 dark:bg-emerald-500'
-                            : 'bg-[#1D4ED8] dark:bg-[#3B82F6]'
+                        className={`mt-1.5 text-sm font-semibold leading-snug ${
+                          isSelected
+                            ? 'text-[#1D4ED8] dark:text-[#60A5FA]'
+                            : 'text-slate-900 dark:text-slate-100'
                         }`}
-                        style={{ width: `${pct}%` }}
-                      />
-                    </div>
-                  </button>
-                );
-              })}
+                      >
+                        {mod.module.replace(/^Module\s+\d+\s*[-–:]\s*/i, '')}
+                      </div>
+
+                      <div className="mt-2 text-xs text-slate-500 dark:text-slate-400 font-mono tabular-nums">
+                        {mod.units.length} units · {mod.figures?.length || 0} diagrams
+                      </div>
+
+                      <div className="mt-2.5 h-1 w-full overflow-hidden rounded-full bg-slate-200/80 dark:bg-slate-800">
+                        <div
+                          className={`h-full rounded-full transition-all duration-200 ${
+                            pct === 100
+                              ? 'bg-emerald-600 dark:bg-emerald-500'
+                              : 'bg-[#1D4ED8] dark:bg-[#3B82F6]'
+                          }`}
+                          style={{ width: `${pct}%` }}
+                        />
+                      </div>
+                    </button>
+                  );
+                })}
+              </div>
             </div>
           </aside>
 
           {/* Right Main Study Canvas */}
-          <div className="lg:col-span-8">
+          <div id="workspace-stage" className="scroll-mt-20 lg:col-span-8">
             <div className="flex flex-col gap-4 border-b border-slate-200/70 pb-5 dark:border-slate-700/60">
               <div className="flex flex-col gap-3 sm:flex-row sm:items-end sm:justify-between">
                 <div className="min-w-0">

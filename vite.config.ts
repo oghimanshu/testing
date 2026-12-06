@@ -15,7 +15,7 @@ export default defineConfig(() => {
         includeAssets: ['icon.svg', 'apple-touch-icon.png'],
         manifest: {
           id: '/',
-          name: 'Economics Archive — Study Materials',
+          name: 'Economics Archive: Study Materials',
           short_name: 'EconArchive',
           description:
             'Offline-ready Undergraduate & Postgraduate Economics learning platform with in-app chapter reader, MCQ practice lab, and economic diagrams.',

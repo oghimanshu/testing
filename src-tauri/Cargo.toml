@@ -1,0 +1,23 @@
+[package]
+name = "economics-archive"
+version = "1.0.0"
+description = "Study Materials for Economics offline learning app"
+authors = ["Himanshu Gaur"]
+edition = "2021"
+
+[lib]
+name = "economics_archive_lib"
+crate-type = ["staticlib", "cdylib", "rlib"]
+
+[build-dependencies]
+tauri-build = { version = "2", features = [] }
+
+[dependencies]
+tauri = { version = "2", features = [] }
+serde = { version = "1", features = ["derive"] }
+serde_json = "1"
+reqwest = { version = "0.12", default-features = false, features = ["rustls-tls"] }
+zip = { version = "2", default-features = false, features = ["deflate"] }
+quick-xml = "0.37"
+base64 = "0.22"
+tokio = { version = "1", features = ["rt-multi-thread", "macros"] }

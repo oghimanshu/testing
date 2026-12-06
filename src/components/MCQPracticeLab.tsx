@@ -304,7 +304,7 @@ export function MCQPracticeLab({
               </option>
               {catalog.map((c, idx) => (
                 <option key={`${c.className}-${c.semester}`} value={idx}>
-                  {getCourseShortLabel(c)} — {c.subject.split('(')[0].trim()}
+                  {getCourseShortLabel(c)} · {c.subject.split('(')[0].trim()}
                 </option>
               ))}
             </select>
@@ -682,7 +682,7 @@ export function MCQPracticeLab({
                           <>
                             <XCircle className="h-4 w-4 text-red-600 dark:text-red-400" aria-hidden="true" />
                             <span>
-                              Incorrect — Correct option is {'ABCD'[currentQuestion.answer]}:{' '}
+                              Incorrect. Correct option is {'ABCD'[currentQuestion.answer]}:{' '}
                               {currentQuestion.options[currentQuestion.answer]}
                             </span>
                           </>

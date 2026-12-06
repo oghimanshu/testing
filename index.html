@@ -3,12 +3,12 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
-    <title>Economics Archive — Study Materials Portal</title>
+    <title>Economics Archive | Study Materials Portal</title>
     <meta
       name="description"
       content="Structured Undergraduate and Postgraduate Economics study guides, offline in-app chapter reader, interactive MCQ practice lab, zoomable economic diagrams, and syllabus-mapped reference textbooks."
     />
-    <meta property="og:title" content="Economics Archive — Study Materials Portal" />
+    <meta property="og:title" content="Economics Archive | Study Materials Portal" />
     <meta
       property="og:description"
       content="Structured Undergraduate and Postgraduate Economics study guides, offline in-app chapter reader, interactive MCQ practice lab, zoomable economic diagrams, and syllabus-mapped reference textbooks."
@@ -30,7 +30,11 @@
     />
     <script>
       (function () {
+        window.__APP_VERSION__ = window.__APP_VERSION__ || '1.0';
         try {
+          if (window.__TAURI__ || window.__TAURI_INTERNALS__) {
+            document.documentElement.classList.add('tauri-app');
+          }
           var saved = localStorage.getItem('econ_portal_theme');
           var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
           if (saved === 'dark' || (!saved && prefersDark)) {

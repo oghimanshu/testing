@@ -137,7 +137,7 @@ export function DiagramLightbox({
           </div>
 
           <div className="flex items-center gap-1.5 shrink-0">
-            <div className="hidden sm:flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
+            <div className="flex items-center rounded-lg border border-slate-200 bg-slate-50 p-0.5 dark:border-slate-700 dark:bg-slate-800">
               <button
                 type="button"
                 onClick={handleZoomOut}
@@ -147,7 +147,7 @@ export function DiagramLightbox({
               >
                 <ZoomOut className="h-4 w-4" aria-hidden="true" />
               </button>
-              <span className="w-12 text-center font-mono text-xs text-slate-700 tabular-nums dark:text-slate-200">
+              <span className="w-11 text-center font-mono text-xs text-slate-700 tabular-nums dark:text-slate-200">
                 {Math.round(zoom * 100)}%
               </span>
               <button
@@ -179,7 +179,7 @@ export function DiagramLightbox({
               className="inline-flex min-h-9 items-center gap-1.5 rounded-lg border border-slate-200 bg-white px-3 py-1.5 text-xs font-medium text-slate-700 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-200 dark:hover:bg-slate-700 whitespace-nowrap shrink-0"
             >
               <Download className="h-3.5 w-3.5" aria-hidden="true" />
-              <span>Download PNG</span>
+              <span className="hidden sm:inline">Download PNG</span>
             </a>
 
             <button
@@ -203,7 +203,16 @@ export function DiagramLightbox({
             onPointerDown={onPointerDown}
             onPointerMove={onPointerMove}
             onPointerUp={onPointerUp}
-            onDoubleClick={() => (zoom > 1 ? handleReset() : setZoom(1.75))}
+            onWheel={(e) => {
+              e.preventDefault();
+              const delta = e.deltaY < 0 ? 0.25 : -0.25;
+              setZoom((z) => {
+                const next = Math.min(2.5, Math.max(1, Number((z + delta).toFixed(2))));
+                if (next === 1) setPan({ x: 0, y: 0 });
+                return next;
+              });
+            }}
+            onDoubleClick={() => (zoom > 1 ? handleReset() : setZoom(2))}
           >
             <div className="flex max-h-[64vh] w-full items-center justify-center overflow-hidden rounded-lg border border-slate-200 bg-white p-4 shadow-sm dark:border-slate-800">
               {!imgFailed ? (

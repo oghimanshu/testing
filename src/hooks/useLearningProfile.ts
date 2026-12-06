@@ -12,8 +12,8 @@ const KEYS = {
   bookmarks: 'econ_portal_bookmarks_v2',
   recent: 'econ_portal_recent_v2',
   streak: 'econ_portal_streak_v2',
-  highlights: 'econ_portal_highlights_v2',
-  notes: 'econ_portal_notes_v2',
+  highlights: 'econ_reader_highlights',
+  notes: 'econ_reader_notes',
   quiz: 'econ_portal_quiz_v2',
 };
 

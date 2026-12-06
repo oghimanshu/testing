@@ -89,8 +89,8 @@ export function OfflineVaultView({
               Saved Chapters for Offline Study
             </h1>
             <p className="mt-2.5 text-sm leading-relaxed text-slate-600 dark:text-slate-300">
-              Chapters saved here stay privately inside the app—just like YouTube offline
-              downloads—so your phone’s Downloads folder stays clean and notes open
+              Chapters saved here stay privately inside the app, just like YouTube offline
+              downloads, so your phone's Downloads folder stays clean and notes open
               instantly even on flights or low-signal commutes.
             </p>
           </div>

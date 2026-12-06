@@ -1,0 +1,173 @@
+name: Build & Release Android APK
+
+on:
+  push:
+    branches:
+      - main
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-android-apk:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Compute auto-bumped version (1.1 .. 1.9 .. 2.0)
+        id: version
+        run: |
+          TOTAL=$((10 + GITHUB_RUN_NUMBER))
+          MAJOR=$((TOTAL / 10))
+          MINOR=$((TOTAL % 10))
+          APP_VERSION="${MAJOR}.${MINOR}"
+          SEMVER="${MAJOR}.${MINOR}.0"
+          echo "app_version=${APP_VERSION}" >> "$GITHUB_OUTPUT"
+          echo "semver=${SEMVER}" >> "$GITHUB_OUTPUT"
+          echo "Computed version: ${APP_VERSION} (${SEMVER})"
+
+      - name: Inject version into web app and Tauri manifests
+        env:
+          APP_VERSION: ${{ steps.version.outputs.app_version }}
+          SEMVER: ${{ steps.version.outputs.semver }}
+        run: |
+          node -e '
+            const fs = require("fs");
+            const appVer = process.env.APP_VERSION;
+            const semver = process.env.SEMVER;
+
+            let html = fs.readFileSync("index.html", "utf8");
+            html = html.replace(/window\.__APP_VERSION__\s*=\s*"[^"]*"/, `window.__APP_VERSION__ = "${appVer}"`);
+            fs.writeFileSync("index.html", html, "utf8");
+
+            const conf = JSON.parse(fs.readFileSync("src-tauri/tauri.conf.json", "utf8"));
+            conf.version = semver;
+            fs.writeFileSync("src-tauri/tauri.conf.json", JSON.stringify(conf, null, 2) + "\n", "utf8");
+
+            let cargo = fs.readFileSync("src-tauri/Cargo.toml", "utf8");
+            cargo = cargo.replace(/^version\s*=\s*"[^"]*"/m, `version = "${semver}"`);
+            fs.writeFileSync("src-tauri/Cargo.toml", cargo, "utf8");
+          '
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+
+      - name: Setup Java 17
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Rust with Android targets
+        uses: dtolnay/rust-toolchain@stable
+        with:
+          targets: aarch64-linux-android,armv7-linux-androideabi,x86_64-linux-android
+
+      - name: Setup Android SDK and NDK
+        uses: android-actions/setup-android@v3
+
+      - name: Install Android NDK and Build Tools
+        run: |
+          sdkmanager "platforms;android-34" "build-tools;34.0.0" "ndk;26.3.11579264"
+          echo "ANDROID_HOME=${ANDROID_SDK_ROOT}" >> "$GITHUB_ENV"
+          echo "NDK_HOME=${ANDROID_SDK_ROOT}/ndk/26.3.11579264" >> "$GITHUB_ENV"
+
+      - name: Install dependencies & build web bundle
+        run: |
+          npm ci
+          npm run build
+
+      - name: Install Tauri CLI
+        run: npm install --no-save @tauri-apps/cli@2
+
+      - name: Initialize Android project & patch Android 12+ blur
+        run: |
+          if [ ! -d "src-tauri/gen/android" ]; then
+            npx tauri android init --ci
+          fi
+          node src-tauri/scripts/patch-android-blur.mjs
+
+      - name: Build APKs (arm64-v8a, armeabi-v7a, x86_64, universal)
+        run: |
+          mkdir -p dist-apks/unsigned dist-apks/signed
+
+          npx tauri android build --apk --target aarch64
+          cp src-tauri/gen/android/app/build/outputs/apk/arm64/release/*.apk dist-apks/unsigned/economics-arm64-v8a.apk || \
+          cp src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk dist-apks/unsigned/economics-arm64-v8a.apk
+
+          npx tauri android build --apk --target armv7
+          cp src-tauri/gen/android/app/build/outputs/apk/arm/release/*.apk dist-apks/unsigned/economics-armeabi-v7a.apk || \
+          cp src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk dist-apks/unsigned/economics-armeabi-v7a.apk
+
+          npx tauri android build --apk --target x86_64
+          cp src-tauri/gen/android/app/build/outputs/apk/x86_64/release/*.apk dist-apks/unsigned/economics-x86_64.apk || \
+          cp src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk dist-apks/unsigned/economics-x86_64.apk
+
+          npx tauri android build --apk
+          cp src-tauri/gen/android/app/build/outputs/apk/universal/release/*.apk dist-apks/unsigned/economics-universal.apk
+
+      - name: Zipalign, Sign, and Verify all APKs
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+          APP_VERSION: ${{ steps.version.outputs.app_version }}
+        run: |
+          BUILD_TOOLS="${ANDROID_SDK_ROOT}/build-tools/34.0.0"
+          KEYSTORE_PATH="${RUNNER_TEMP}/release.jks"
+
+          if [ -n "${ANDROID_KEYSTORE_BASE64}" ]; then
+            echo "${ANDROID_KEYSTORE_BASE64}" | base64 --decode > "${KEYSTORE_PATH}"
+            KS_PASS="${ANDROID_KEYSTORE_PASSWORD}"
+            KEY_ALIAS="${ANDROID_KEY_ALIAS}"
+            KEY_PASS="${ANDROID_KEY_PASSWORD}"
+          else
+            KS_PASS="economics-release-keystore"
+            KEY_ALIAS="economics"
+            KEY_PASS="economics-release-keystore"
+            keytool -genkeypair -v \
+              -keystore "${KEYSTORE_PATH}" \
+              -alias "${KEY_ALIAS}" \
+              -keyalg RSA -keysize 2048 -validity 10000 \
+              -storepass "${KS_PASS}" -keypass "${KEY_PASS}" \
+              -dname "CN=Economics Archive, OU=Academic, O=Study Materials for Economics, L=Mumbai, S=MH, C=IN"
+          fi
+
+          for ARCH in arm64-v8a armeabi-v7a x86_64 universal; do
+            IN_APK="dist-apks/unsigned/economics-${ARCH}.apk"
+            ALIGNED_APK="dist-apks/unsigned/economics-${ARCH}-aligned.apk"
+            OUT_APK="dist-apks/signed/Economics-Archive-v${APP_VERSION}-${ARCH}.apk"
+
+            "${BUILD_TOOLS}/zipalign" -p -f 4 "${IN_APK}" "${ALIGNED_APK}"
+            "${BUILD_TOOLS}/apksigner" sign \
+              --ks "${KEYSTORE_PATH}" \
+              --ks-key-alias "${KEY_ALIAS}" \
+              --ks-pass "pass:${KS_PASS}" \
+              --key-pass "pass:${KEY_PASS}" \
+              --out "${OUT_APK}" \
+              "${ALIGNED_APK}"
+            "${BUILD_TOOLS}/apksigner" verify --verbose "${OUT_APK}"
+          done
+
+      - name: Publish signed APKs to rolling latest GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "Economics Archive v${{ steps.version.outputs.app_version }}"
+          make_latest: true
+          body: |
+            Automated Android APK release **v${{ steps.version.outputs.app_version }}** for Study Materials for Economics.
+
+            - **arm64-v8a**: Recommended for modern 64-bit Android phones.
+            - **armeabi-v7a**: Older 32-bit Android devices.
+            - **x86_64**: Android emulators and x86 tablets.
+            - **universal**: Works across all Android architectures.
+          files: |
+            dist-apks/signed/*.apk

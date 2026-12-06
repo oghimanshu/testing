@@ -4,6 +4,18 @@ interface LiquidGlassCanvasProps {
   theme: 'light' | 'dark';
 }
 
+declare global {
+  interface Window {
+    __TAURI__?: {
+      core?: {
+        invoke: <T = unknown>(cmd: string, args?: Record<string, unknown>) => Promise<T>;
+      };
+    };
+    __TAURI_INTERNALS__?: unknown;
+    __APP_VERSION__?: string;
+  }
+}
+
 const VERTEX_SHADER = `
 attribute vec2 a_pos;
 void main() {
@@ -11,7 +23,6 @@ void main() {
 }
 `;
 
-// Smooth GPU fluid caustic & refractive ribbon shader adapting cleanly to light/dark themes
 const FRAGMENT_SHADER = `
 precision mediump float;
 uniform vec2 u_res;
@@ -64,7 +75,6 @@ void main() {
   float caustic = smoothstep(0.42, 0.88, f + ptrRipple);
   float specular = pow(clamp(f * 1.15 + ptrRipple, 0.0, 1.0), 3.0);
 
-  // Light Liquid Glass Palette: pearl alabaster, soft glacier mist, crisp oxford blue refraction
   vec3 lightBase = vec3(0.933, 0.949, 0.969);
   vec3 lightRibbonA = vec3(0.845, 0.905, 0.985);
   vec3 lightRibbonB = vec3(0.775, 0.865, 0.985);
@@ -74,7 +84,6 @@ void main() {
   lightCol = mix(lightCol, lightRibbonB, caustic * 0.52);
   lightCol = mix(lightCol, lightSpec, specular * 0.45);
 
-  // Dark Liquid Glass Palette: deep obsidian slate, subtle sapphire & cobalt caustics
   vec3 darkBase = vec3(0.027, 0.043, 0.078);
   vec3 darkRibbonA = vec3(0.055, 0.105, 0.215);
   vec3 darkRibbonB = vec3(0.095, 0.210, 0.440);
@@ -93,12 +102,31 @@ export function LiquidGlassCanvas({ theme }: LiquidGlassCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null);
   const themeRef = useRef(theme === 'dark' ? 1 : 0);
   const [webglFailed, setWebglFailed] = useState(false);
+  const [useStaticFallback, setUseStaticFallback] = useState<boolean>(() => {
+    if (typeof window === 'undefined') return true;
+    const isTauri = Boolean(window.__TAURI__ || window.__TAURI_INTERNALS__);
+    const isMobile = window.innerWidth <= 768;
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    return isTauri || isMobile || reduced;
+  });
 
   useEffect(() => {
     themeRef.current = theme === 'dark' ? 1 : 0;
   }, [theme]);
 
   useEffect(() => {
+    const checkViewport = () => {
+      const isTauri = Boolean(window.__TAURI__ || window.__TAURI_INTERNALS__);
+      const isMobile = window.innerWidth <= 768;
+      const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+      setUseStaticFallback(isTauri || isMobile || reduced);
+    };
+    window.addEventListener('resize', checkViewport);
+    return () => window.removeEventListener('resize', checkViewport);
+  }, []);
+
+  useEffect(() => {
+    if (useStaticFallback) return;
     const canvas = canvasRef.current;
     if (!canvas) return;
 
@@ -166,7 +194,6 @@ export function LiquidGlassCanvas({ theme }: LiquidGlassCanvasProps) {
     let darkBlend = themeRef.current;
     let rafId = 0;
     const startTime = performance.now();
-    const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 
     const resize = () => {
       const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
@@ -184,33 +211,24 @@ export function LiquidGlassCanvas({ theme }: LiquidGlassCanvasProps) {
       pointer.ty = 1.0 - e.clientY / Math.max(window.innerHeight, 1);
     };
 
-    const drawFrame = (now: number) => {
-      const elapsed = reducedMotion ? 4.2 : (now - startTime) * 0.001;
-      pointer.x += (pointer.tx - pointer.x) * 0.05;
-      pointer.y += (pointer.ty - pointer.y) * 0.05;
-      darkBlend += (themeRef.current - darkBlend) * 0.08;
-
-      gl.uniform2f(uRes, canvas.width, canvas.height);
-      gl.uniform1f(uTime, elapsed);
-      gl.uniform2f(uPointer, pointer.x, pointer.y);
-      gl.uniform1f(uDark, darkBlend);
-      gl.drawArrays(gl.TRIANGLES, 0, 6);
-    };
-
     const loop = (now: number) => {
       if (!document.hidden) {
-        drawFrame(now);
+        const elapsed = (now - startTime) * 0.001;
+        pointer.x += (pointer.tx - pointer.x) * 0.05;
+        pointer.y += (pointer.ty - pointer.y) * 0.05;
+        darkBlend += (themeRef.current - darkBlend) * 0.08;
+
+        gl.uniform2f(uRes, canvas.width, canvas.height);
+        gl.uniform1f(uTime, elapsed);
+        gl.uniform2f(uPointer, pointer.x, pointer.y);
+        gl.uniform1f(uDark, darkBlend);
+        gl.drawArrays(gl.TRIANGLES, 0, 6);
       }
-      if (!reducedMotion) {
-        rafId = requestAnimationFrame(loop);
-      }
+      rafId = requestAnimationFrame(loop);
     };
 
     resize();
-    drawFrame(performance.now());
-    if (!reducedMotion) {
-      rafId = requestAnimationFrame(loop);
-    }
+    rafId = requestAnimationFrame(loop);
 
     window.addEventListener('resize', resize);
     window.addEventListener('pointermove', onPointerMove, { passive: true });
@@ -224,26 +242,20 @@ export function LiquidGlassCanvas({ theme }: LiquidGlassCanvasProps) {
       gl.deleteShader(vs);
       gl.deleteShader(fs);
     };
-  }, []);
+  }, [useStaticFallback]);
 
-  // Re-render single static frame when reduced-motion user switches theme
-  useEffect(() => {
-    if (webglFailed) return;
-    if (!window.matchMedia('(prefers-reduced-motion: reduce)').matches) return;
-    window.dispatchEvent(new Event('resize'));
-  }, [theme, webglFailed]);
-
-  if (webglFailed) {
+  if (useStaticFallback || webglFailed) {
     return (
       <div
         aria-hidden="true"
-        className="pointer-events-none fixed inset-0 -z-10 bg-gradient-to-br from-[#EEF2F7] via-[#E2ECF9] to-[#F4F7FB] dark:from-[#070B14] dark:via-[#0E1A33] dark:to-[#090F1D]"
+        className="pointer-events-none fixed inset-0 -z-10 bg-[#F4F6FA] md:bg-gradient-to-br md:from-[#EEF2F7] md:via-[#E2ECF9] md:to-[#F4F7FB] dark:bg-[#070B14] dark:md:from-[#070B14] dark:md:via-[#0E1A33] dark:md:to-[#090F1D]"
       />
     );
   }
 
   return (
     <canvas
+      id="liquid-bg"
       ref={canvasRef}
       aria-hidden="true"
       className="pointer-events-none fixed inset-0 -z-10 h-full w-full"

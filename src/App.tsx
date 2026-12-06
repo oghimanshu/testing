@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
-import { CheckCircle2, WifiOff } from 'lucide-react';
+import { ArrowUpRight, CheckCircle2, Download, WifiOff } from 'lucide-react';
 import catalogRaw from './data/catalog.json';
 import booksRaw from './data/books.json';
 import type {
@@ -24,6 +24,7 @@ import {
 } from './services/offlineVault';
 import { useLearningProfile } from './hooks/useLearningProfile';
 import { useOnlineStatus } from './hooks/usePWAInstall';
+import { useAppUpdater } from './hooks/useAppUpdater';
 import { LiquidGlassCanvas } from './components/LiquidGlassCanvas';
 import { PortalHeader } from './components/PortalHeader';
 import { MobileBottomNav } from './components/MobileBottomNav';
@@ -50,6 +51,7 @@ const FACULTY_SESSION_KEY = 'econ_faculty_unlocked';
 export default function App() {
   const isOnline = useOnlineStatus();
   const profile = useLearningProfile();
+  const updater = useAppUpdater();
 
   const [activeView, setActiveView] = useState<AppView>('learn');
 
@@ -79,7 +81,7 @@ export default function App() {
   const [facultyModalOpen, setFacultyModalOpen] = useState(false);
   const [searchOpen, setSearchOpen] = useState(false);
 
-  // Offline Vault state (IndexedDB mirror)
+  // Offline Vault state (IndexedDB + Tauri Rust native mirror)
   const [offlineRecords, setOfflineRecords] = useState<
     Record<string, OfflineChapterRecord>
   >({});
@@ -118,10 +120,10 @@ export default function App() {
     return () => window.clearTimeout(t);
   }, [toastMessage]);
 
-  // Hydrate offline vault index from IndexedDB on boot
+  // Hydrate offline vault index from IndexedDB / Tauri native storage on boot
   useEffect(() => {
     let mounted = true;
-    getAllOfflineChapters().then((list) => {
+    getAllOfflineChapters(unitMap).then((list) => {
       if (!mounted) return;
       const map: Record<string, OfflineChapterRecord> = {};
       list.forEach((rec) => {
@@ -132,7 +134,7 @@ export default function App() {
     return () => {
       mounted = false;
     };
-  }, []);
+  }, [unitMap]);
 
   // Sync theme to document root
   useEffect(() => {
@@ -161,6 +163,12 @@ export default function App() {
     return () => window.removeEventListener('keydown', onKeyDown);
   }, []);
 
+  const scrollToWorkspace = useCallback(() => {
+    window.setTimeout(() => {
+      document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    }, 70);
+  }, []);
+
   const handleToggleTheme = () => {
     setTheme((t) => (t === 'dark' ? 'light' : 'dark'));
   };
@@ -169,18 +177,14 @@ export default function App() {
     setActiveCourseIdx(cIdx);
     setActiveModuleIdx(0);
     setActiveView('learn');
-    setTimeout(() => {
-      document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' });
-    }, 60);
+    scrollToWorkspace();
   };
 
   const handleJumpToMapping = (cIdx: number, mIdx: number) => {
     setActiveCourseIdx(cIdx);
     setActiveModuleIdx(mIdx);
     setActiveView('learn');
-    setTimeout(() => {
-      document.getElementById('workspace')?.scrollIntoView({ behavior: 'smooth' });
-    }, 80);
+    scrollToWorkspace();
   };
 
   const handleOpenReader = useCallback(
@@ -326,6 +330,30 @@ export default function App() {
         onOpenSearch={() => setSearchOpen(true)}
       />
 
+      {/* In-App APK Update Checker Notice (shown when a newer GitHub Release is available) */}
+      {updater.hasUpdate && (
+        <div className="mx-auto mt-3 w-full max-w-7xl px-4 sm:px-6 lg:px-8">
+          <div className="glass-card flex flex-wrap items-center justify-between gap-3 rounded-xl px-4 py-2.5 text-xs">
+            <div className="flex items-center gap-2 text-slate-800 dark:text-slate-200">
+              <Download className="h-3.5 w-3.5 text-[#1D4ED8] dark:text-[#60A5FA]" aria-hidden="true" />
+              <span>
+                Update available: <strong className="font-mono">v{updater.latestVersion}</strong>{' '}
+                (current <span className="font-mono">v{updater.currentVersion}</span>)
+              </span>
+            </div>
+            <a
+              href={updater.releaseUrl}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex items-center gap-1 font-semibold text-[#1D4ED8] hover:underline dark:text-[#60A5FA] whitespace-nowrap shrink-0"
+            >
+              <span>Download Latest APK</span>
+              <ArrowUpRight className="h-3.5 w-3.5" aria-hidden="true" />
+            </a>
+          </div>
+        </div>
+      )}
+
       <main className="flex-1">
         {activeView === 'learn' && (
           <>
@@ -453,7 +481,7 @@ export default function App() {
           className="fixed bottom-16 left-4 z-40 flex items-center gap-2 rounded-xl border border-amber-500/40 bg-amber-950/90 px-3.5 py-2 text-xs font-medium text-amber-100 shadow-lg backdrop-blur-md md:bottom-5"
         >
           <WifiOff className="h-3.5 w-3.5 shrink-0 text-amber-300" aria-hidden="true" />
-          <span>Offline Mode — {offlineCount} saved chapters ready</span>
+          <span>Offline Mode · {offlineCount} saved chapters ready</span>
         </div>
       )}
 

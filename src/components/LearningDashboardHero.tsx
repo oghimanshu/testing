@@ -135,7 +135,7 @@ export function LearningDashboardHero({
               </div>
               <figcaption className="flex items-center justify-between gap-3 border-t border-slate-200/70 px-4 py-2.5 text-xs text-slate-600 dark:border-slate-700/60 dark:text-slate-300">
                 <span className="truncate font-serif italic">
-                  Plate I — Market Equilibrium &amp; Trade
+                  Plate I: Market Equilibrium &amp; Trade
                 </span>
                 <span className="font-mono text-[11px] tabular-nums whitespace-nowrap shrink-0">
                   {masteryPct}% complete
@@ -182,7 +182,7 @@ export function LearningDashboardHero({
           >
             <div className="flex items-center gap-1.5 font-mono text-2xl font-semibold text-slate-950 tabular-nums dark:text-slate-50">
               <Target className="h-5 w-5 text-[#1D4ED8] dark:text-[#60A5FA] shrink-0" aria-hidden="true" />
-              <span>{quizMastery.totalAnswered > 0 ? `${quizAccuracy}%` : '—'}</span>
+              <span>{quizMastery.totalAnswered > 0 ? `${quizAccuracy}%` : '--'}</span>
             </div>
             <div className="mt-1 text-xs font-medium text-slate-800 dark:text-slate-200">
               MCQ Accuracy

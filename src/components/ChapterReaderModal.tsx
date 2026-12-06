@@ -26,6 +26,7 @@ import {
   formatBytes,
   getCachedDiagramUrl,
   getOfflineChapter,
+  renderKatexInHtml,
 } from '../services/offlineVault';
 import {
   cleanInvisibleChars,
@@ -206,7 +207,7 @@ export function ChapterReaderModal({
   }, [unitRef, onClose]);
 
   const highlightedHtml = useMemo(
-    () => applyHighlightsToHtml(docHtml, highlights),
+    () => renderKatexInHtml(applyHighlightsToHtml(docHtml, highlights)),
     [docHtml, highlights]
   );
 

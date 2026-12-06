@@ -153,7 +153,7 @@ export function ReferenceLibrary({
 
               <p className="mt-1 text-xs leading-relaxed text-slate-600 dark:text-slate-400">
                 {book.author}
-                {book.publisher ? ` — ${book.publisher}` : ''}
+                {book.publisher ? ` · ${book.publisher}` : ''}
               </p>
 
               {book.mappings.length > 0 && (
