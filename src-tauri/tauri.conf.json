@@ -10,13 +10,14 @@
     "frontendDist": "../dist"
   },
   "app": {
+    "withGlobalTauri": true,
     "windows": [
       {
         "title": "Economics Archive",
         "width": 1280,
         "height": 840,
         "resizable": true,
-        "transparent": true
+        "transparent": false
       }
     ],
     "security": {
@@ -27,7 +28,6 @@
     "active": true,
     "targets": "all",
     "icon": [
-      "../public/pwa-192x192.png",
       "../public/pwa-512x512.png"
     ],
     "android": {

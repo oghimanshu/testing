@@ -1,5 +1,6 @@
 import { useState } from 'react';
 import { ArrowRight, BookOpen, Flame, HardDrive, PlayCircle, Target } from 'lucide-react';
+import heroPlateImage from '../assets/images/economics_editorial_hero_1796542322574.jpg';
 import type { FlattenedUnitRef, QuizMasteryState, StudyStreakState } from '../types/portal';
 import { getCourseShortLabel } from '../utils/portalHelpers';
 
@@ -15,7 +16,7 @@ interface LearningDashboardHeroProps {
   onGoToOffline: () => void;
 }
 
-const HERO_IMAGE_SRC = '/src/assets/images/economics_editorial_hero_1796542322574.jpg';
+const HERO_IMAGE_SRC = heroPlateImage;
 
 export function LearningDashboardHero({
   totalUnits,

@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useState } from 'react';
 
 const RELEASES_API_URL =
-  'https://api.github.com/repos/oghimanshu/Study-Materials-for-Economics/releases/latest';
+  'https://api.github.com/repos/oghimanshu/testing/releases/latest';
 const RELEASES_PAGE_URL =
-  'https://github.com/oghimanshu/Study-Materials-for-Economics/releases/latest';
+  'https://github.com/oghimanshu/testing/releases/latest';
 
 export interface ReleaseApkAsset {
   name: string;
