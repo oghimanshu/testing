@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <title>Economics Archive — Study Materials Portal</title>
+    <meta
+      name="description"
+      content="Structured Undergraduate and Postgraduate Economics study guides, offline in-app chapter reader, interactive MCQ practice lab, zoomable economic diagrams, and syllabus-mapped reference textbooks."
+    />
+    <meta property="og:title" content="Economics Archive — Study Materials Portal" />
+    <meta
+      property="og:description"
+      content="Structured Undergraduate and Postgraduate Economics study guides, offline in-app chapter reader, interactive MCQ practice lab, zoomable economic diagrams, and syllabus-mapped reference textbooks."
+    />
+    <meta property="og:type" content="website" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="theme-color" content="#0F172A" />
+    <meta name="mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    <meta name="apple-mobile-web-app-title" content="EconArchive" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="icon" type="image/svg+xml" href="/icon.svg" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Fraunces:ital,opsz,wght@0,9..144,400..700;1,9..144,400..500&family=IBM+Plex+Mono:wght@400;500;600&family=Plus+Jakarta+Sans:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+    <script>
+      (function () {
+        try {
+          var saved = localStorage.getItem('econ_portal_theme');
+          var prefersDark = window.matchMedia('(prefers-color-scheme: dark)').matches;
+          if (saved === 'dark' || (!saved && prefersDark)) {
+            document.documentElement.classList.add('dark');
+          }
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="bg-[#EEF2F7] text-[#0F172A] dark:bg-[#070B14] dark:text-[#F1F5F9] antialiased selection:bg-[#1D4ED8]/20 selection:text-[#1D4ED8] dark:selection:bg-[#60A5FA]/30 dark:selection:text-[#BFDBFE]">
+    <div id="root"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

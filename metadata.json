@@ -1,0 +1,6 @@
+{
+  "name": "Economics Archive — Study Materials Portal",
+  "description": "Structured Undergraduate and Postgraduate Economics study guides, interactive self-check quizzes, zoomable economic diagrams, and syllabus-mapped reference textbooks.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
